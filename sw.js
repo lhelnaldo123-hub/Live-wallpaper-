@@ -1,6 +1,6 @@
 // Service worker: makes the app installable and load offline.
 // Bump VER when you change files so phones pick up the update.
-const VER = 'livewall-v1';
+const VER = 'livewall-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'livewall-icon-192.png', 'livewall-icon-512.png'];
 
 self.addEventListener('install', (e) => {
