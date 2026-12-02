@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e12">
+<title>Live Wall</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="livewall-icon-192.png">
+<link rel="apple-touch-icon" href="livewall-icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script src="https://unpkg.com/lucide@0.562.0/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+
+<header id="top">
+  <div class="brand"><i data-lucide="layers"></i><span id="title">Live Wall</span></div>
+  <form id="searchForm" class="search" autocomplete="off">
+    <i data-lucide="search"></i>
+    <input id="q" type="search" placeholder="Search wallpapers…" enterkeyhint="search">
+  </form>
+  <nav id="catbar" class="chips"></nav>
+  <div id="srcbar" class="srcbar"></div>
+</header>
+
+<main>
+  <section id="feed">
+    <div id="grid" class="grid"></div>
+    <div id="status" class="status"></div>
+    <div id="sentinel"></div>
+  </section>
+
+  <section id="effects" class="page hidden">
+    <h2>Live effects</h2>
+    <p class="muted">Animated backgrounds that run right in the app. Tap one to view it full screen.</p>
+    <div id="fxList" class="fxlist"></div>
+  </section>
+
+  <section id="settings" class="page hidden">
+    <h2>Settings</h2>
+
+    <div class="card-box">
+      <h3><i data-lucide="key-round"></i> Pixabay API key</h3>
+      <p class="muted">Needed for the Videos tab and the Pixabay image source. Free: sign up at
+        <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">pixabay.com/api/docs</a>,
+        your key shows on that page.</p>
+      <input id="pbKey" type="text" placeholder="Paste key here" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="row">
+        <button id="saveKey" class="btn primary"><i data-lucide="check"></i> Save</button>
+        <button id="clearCache" class="btn"><i data-lucide="x"></i> Clear cache</button>
+      </div>
+    </div>
+
+    <div class="card-box" id="installBox">
+      <h3><i data-lucide="download"></i> Install</h3>
+      <p class="muted">Add Live Wall to your home screen so it opens like an app.</p>
+      <button id="installBtn" class="btn primary"><i data-lucide="download"></i> Install app</button>
+      <p class="muted small" id="installHelp">If the button does nothing, open your browser menu and tap “Install app” or “Add to Home screen”.</p>
+    </div>
+
+    <div class="card-box">
+      <h3><i data-lucide="smartphone"></i> Setting a wallpaper</h3>
+      <p class="muted">A web app can't change your phone's wallpaper by itself. Tap <b>Download</b> in the preview,
+        then open the file in your Gallery or Photos app → ⋮ → <b>Set as wallpaper</b>.
+        Videos need a video-wallpaper app that can use a downloaded video.</p>
+    </div>
+
+    <div class="card-box">
+      <h3><i data-lucide="image"></i> Credits</h3>
+      <p class="muted">Photos and videos come from
+        <a href="https://pixabay.com" target="_blank" rel="noopener">Pixabay</a>,
+        <a href="https://wallhaven.cc" target="_blank" rel="noopener">Wallhaven</a> and
+        <a href="https://wallpapers.com" target="_blank" rel="noopener">Wallpapers.com</a>.
+        Icons by <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a>.</p>
+    </div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-tab="images" class="on"><i data-lucide="image"></i><span>Wallpapers</span></button>
+  <button data-tab="videos"><i data-lucide="video"></i><span>Videos</span></button>
+  <button data-tab="effects"><i data-lucide="sparkles"></i><span>Effects</span></button>
+  <button data-tab="settings"><i data-lucide="settings"></i><span>Settings</span></button>
+</nav>
+
+<!-- All categories sheet -->
+<div id="sheet" class="sheet hidden">
+  <div class="sheet-bg" id="sheetBg"></div>
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <b>All categories</b>
+      <button id="sheetClose" class="round small" aria-label="Close"><i data-lucide="x"></i></button>
+    </div>
+    <input id="sheetFilter" type="search" placeholder="Filter categories…">
+    <div id="sheetGrid" class="catgrid"></div>
+  </div>
+</div>
+
+<!-- Preview -->
+<div id="preview" class="overlay hidden">
+  <div id="pvMedia" class="pv-media"></div>
+  <div id="pvClock" class="clock hidden"><div class="time" id="pvTime"></div><div class="date" id="pvDate"></div></div>
+  <div class="pv-ui">
+    <button id="pvClose" class="round top-left" aria-label="Close"><i data-lucide="x"></i></button>
+    <button id="pvClockBtn" class="round top-right" aria-label="Lock screen preview"><i data-lucide="smartphone"></i></button>
+    <div class="pv-bottom">
+      <div id="pvCredit" class="pv-credit"></div>
+      <div class="row">
+        <button id="pvDownload" class="btn primary"><i data-lucide="download"></i> Download</button>
+        <button id="pvShare" class="btn"><i data-lucide="share-2"></i> Share</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Effect full screen -->
+<div id="fxView" class="overlay hidden">
+  <canvas id="fxCanvas"></canvas>
+  <button id="fxClose" class="round top-left" aria-label="Close"><i data-lucide="x"></i></button>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
