@@ -77,6 +77,7 @@ const SOURCES = [
 ];
 
 /* ===================== network ===================== */
+const proxyBase = () => (store.get('proxy', '') || '').trim().replace(/\/+$/, '');
 const PROXIES = [
   (u) => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
   (u) => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u)
@@ -98,7 +99,11 @@ async function getJSON(url, { ttl = 10 * 60 * 1000, proxy = false } = {}) {
   const hit = cacheGet(url, ttl);
   if (hit) return hit;
   let data, lastErr;
-  const tries = [url].concat(proxy ? PROXIES.map((p) => p(url)) : []);
+  const pb = proxyBase();
+  const tries = [];
+  if (proxy && pb) tries.push(pb + '/?url=' + encodeURIComponent(url)); // your own Cloudflare Worker first
+  tries.push(url);
+  if (proxy) PROXIES.forEach((p) => tries.push(p(url)));
   for (const u of tries) {
     try {
       const r = await fetch(u);
@@ -126,7 +131,11 @@ async function fetchWallhaven(cat, q, page) {
     sorting: q ? 'relevance' : (wh.sorting || 'toplist'),
     page: String(page)
   });
-  const d = await getJSON('https://wallhaven.cc/api/v1/search?' + p, { proxy: true });
+  let d = await getJSON('https://wallhaven.cc/api/v1/search?' + p, { proxy: true });
+  if (q && page === 1 && !(d.data || []).length) { // character searches often have few portrait shots
+    p.delete('ratios'); p.delete('atleast');
+    d = await getJSON('https://wallhaven.cc/api/v1/search?' + p, { proxy: true });
+  }
   const items = (d.data || []).map((o) => ({
     id: 'wh' + o.id, type: 'image', thumb: o.thumbs.large, full: o.path, credit: 'Wallhaven', link: o.url
   }));
@@ -169,13 +178,16 @@ async function fetchPixabayVideos(cat, q, page) {
   });
   const d = await getJSON('https://pixabay.com/api/videos/?' + p, { ttl: 24 * 3600 * 1000 });
   const items = [];
+  const MAX = 40 * 1024 * 1024; // skip anything bigger than ~40 MB
   (d.hits || []).forEach((h) => {
     const v = h.videos || {};
-    const main = (v.medium && v.medium.url) ? v.medium : (v.small && v.small.url ? v.small : null);
+    // prefer the biggest rendition that is still small enough for a phone
+    const opts = ['medium', 'small', 'tiny'].map((k) => v[k]).filter((x) => x && x.url);
+    const main = opts.find((x) => !x.size || x.size <= MAX);
     const thumbSrc = v.small || v.tiny || v.medium;
     if (!main || !thumbSrc || !thumbSrc.thumbnail) return;
     items.push({
-      id: 'pv' + h.id, type: 'video', thumb: thumbSrc.thumbnail, full: main.url,
+      id: 'pv' + h.id, type: 'video', thumb: thumbSrc.thumbnail, full: main.url, size: main.size || 0,
       credit: 'Pixabay · ' + h.user, link: h.pageURL
     });
   });
@@ -274,7 +286,9 @@ async function load(reset) {
     setStatus(state.items.length ? (state.end ? 'That’s everything for now' : '') : 'No results. Try another category or search.');
   } catch (e) {
     if (gen !== state.gen) return;
-    const hint = /HTTP 4(00|01|03)/.test(e.message) ? 'Check your API key in Settings.' : 'Check your connection.';
+    const web = state.tab === 'images' && state.source !== 'pixabay';
+    const hint = /HTTP 4(00|01|03)/.test(e.message) && !web ? 'Check your API key in Settings.'
+      : (web && !proxyBase() ? 'This source needs the free proxy: see Settings → Proxy.' : 'Check your connection.');
     setStatus(`<p>Couldn’t load: ${esc(e.message)}<br>${hint}</p><button class="btn" id="retry">${ic('rotate-cw')} Retry</button>`);
   } finally {
     if (gen === state.gen) state.loading = false;
@@ -396,8 +410,9 @@ function openPreview(it) {
     big.onload = () => { img.src = it.full; };
     big.src = it.full;
   }
-  $('#pvCredit').innerHTML = it.link
-    ? `<a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.credit)}</a>` : esc(it.credit);
+  const mb = it.size ? ' · ' + (it.size / 1048576).toFixed(1) + ' MB' : '';
+  $('#pvCredit').innerHTML = (it.link
+    ? `<a href="${esc(it.link)}" target="_blank" rel="noopener">${esc(it.credit)}</a>` : esc(it.credit)) + mb;
   $('#pvClock').classList.add('hidden');
   $('#preview').classList.remove('bare');
   $('#preview').classList.remove('hidden');
@@ -632,6 +647,12 @@ $('#clearCache').addEventListener('click', () => {
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('c:')) del.push(k); }
   del.forEach((k) => store.del(k));
   toast('Cache cleared');
+});
+
+$('#proxyUrl').value = proxyBase();
+$('#saveProxy').addEventListener('click', () => {
+  store.set('proxy', $('#proxyUrl').value.trim());
+  toast($('#proxyUrl').value.trim() ? 'Proxy saved' : 'Proxy removed');
 });
 
 let installEvt = null;
